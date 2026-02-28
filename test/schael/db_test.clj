@@ -1,6 +1,7 @@
 (ns schael.db-test
   (:require [clojure.test :refer :all]
             [schael.db :as db]
+            [schael.config :as cfg]
             [schael.store :as store]
             [schael.types :as t]))
 
@@ -129,6 +130,27 @@
         (doseq [i (range 50)]
           (is (some? (db/db-get d (ba (format "key%04d" i))))
               (str "Key " i " should survive close/reopen")))
+        (finally
+          (db/close-db d))))))
+
+(deftest test-reopen-l0-only
+  (let [s (store/mem-store)
+        ;; Use default config (high threshold, snappy compression).
+        ;; Nothing flushes during operation — all data sits in the
+        ;; memtable until close-db flushes it to L0.
+        config (assoc cfg/default-config :compaction-poll-ms 60000)]
+    ;; Phase 1: Write a few keys and close
+    (let [d (db/open-db s "db" config)]
+      (db/db-put d (ba "name") (ba "Schäl"))
+      (db/db-put d (ba "city") (ba "Köln"))
+      (db/db-put d (ba "partner") (ba "Tünnes"))
+      (db/close-db d))
+    ;; Phase 2: Reopen and verify — data must come from L0 (no WAL replay)
+    (let [d (db/open-db s "db" config)]
+      (try
+        (is (= "Schäl" (String. ^bytes (db/db-get d (ba "name")))))
+        (is (= "Köln" (String. ^bytes (db/db-get d (ba "city")))))
+        (is (= "Tünnes" (String. ^bytes (db/db-get d (ba "partner")))))
         (finally
           (db/close-db d))))))
 

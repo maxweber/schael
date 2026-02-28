@@ -5,36 +5,40 @@
             Storage$BlobListOption Storage$BlobTargetOption
             Storage$BlobGetOption Blob$BlobSourceOption]
            [com.google.cloud.storage Blob]
-           [java.nio.channels Channels]
-           [java.io ByteArrayOutputStream]))
+           [java.nio ByteBuffer]
+           [java.nio.channels ReadableByteChannel]))
 
 (defn- gcs-storage
   "Get a GCS Storage client."
   ^Storage []
   (.getService (StorageOptions/getDefaultInstance)))
 
+(def ^:private no-get-opts (into-array Storage$BlobGetOption []))
+(def ^:private no-src-opts (into-array Blob$BlobSourceOption []))
+(def ^:private no-tgt-opts (into-array Storage$BlobTargetOption []))
+
 (defrecord GCSStore [^Storage storage ^String bucket ^String prefix]
   store/ObjectStore
   (put-object [_ path data]
     (let [full-path (str prefix path)
-          blob-id (BlobId/of bucket full-path)
-          blob-info (-> (BlobInfo/newBuilder blob-id) .build)]
-      (.create storage blob-info ^bytes data (into-array Storage$BlobTargetOption []))))
+          ^BlobId blob-id (BlobId/of bucket full-path)
+          ^BlobInfo blob-info (-> (BlobInfo/newBuilder blob-id) .build)]
+      (.create storage blob-info ^bytes data no-tgt-opts)))
 
   (get-object [_ path]
     (let [full-path (str prefix path)
-          blob-id (BlobId/of bucket full-path)]
-      (when-let [^Blob blob (.get storage blob-id (into-array Storage$BlobGetOption []))]
-        (.getContent blob (into-array Blob$BlobSourceOption [])))))
+          ^BlobId blob-id (BlobId/of bucket full-path)]
+      (when-let [^Blob blob (.get storage blob-id no-get-opts)]
+        (.getContent blob no-src-opts))))
 
   (get-range [_ path start end]
     (let [full-path (str prefix path)
-          blob-id (BlobId/of bucket full-path)]
-      (when-let [^Blob blob (.get storage blob-id (into-array Storage$BlobGetOption []))]
-        (let [reader (.reader blob (into-array Blob$BlobSourceOption []))
-              len (- end start)
-              buf (java.nio.ByteBuffer/allocate len)]
-          (.seek reader start)
+          ^BlobId blob-id (BlobId/of bucket full-path)]
+      (when-let [^Blob blob (.get storage blob-id no-get-opts)]
+        (let [^ReadableByteChannel reader (.reader blob no-src-opts)
+              len (- (long end) (long start))
+              ^ByteBuffer buf (ByteBuffer/allocate len)]
+          (.seek reader (long start))
           (loop []
             (when (.hasRemaining buf)
               (when (pos? (.read reader buf))
@@ -55,13 +59,13 @@
 
   (delete-object [_ path]
     (let [full-path (str prefix path)
-          blob-id (BlobId/of bucket full-path)]
+          ^BlobId blob-id (BlobId/of bucket full-path)]
       (.delete storage blob-id)))
 
   (exists? [_ path]
     (let [full-path (str prefix path)
-          blob-id (BlobId/of bucket full-path)]
-      (some? (.get storage blob-id (into-array Storage$BlobGetOption []))))))
+          ^BlobId blob-id (BlobId/of bucket full-path)]
+      (some? (.get storage blob-id no-get-opts)))))
 
 (defn gcs-store
   "Create a GCS ObjectStore.

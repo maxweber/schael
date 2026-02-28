@@ -98,6 +98,9 @@
    Returns [new-id new-manifest]."
   [object-store root-path current-id update-fn]
   (let [current (read-manifest object-store root-path current-id)
+        _ (when (nil? current)
+            (throw (ex-info "Cannot read manifest for update"
+                            {:id current-id :root-path root-path})))
         new-manifest (update-fn current)
         new-id (inc current-id)]
     (write-manifest! object-store root-path new-id new-manifest)
