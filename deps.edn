@@ -1,0 +1,12 @@
+{:paths ["src"]
+ :deps {org.clojure/clojure {:mvn/version "1.12.0"}
+        com.taoensso/nippy {:mvn/version "3.4.2"}
+        org.xerial.snappy/snappy-java {:mvn/version "1.1.10.7"}
+        com.google.cloud/google-cloud-storage {:mvn/version "2.45.0"}}
+ :aliases
+ {:test {:extra-paths ["test"]
+         :extra-deps {io.github.cognitect-labs/test-runner
+                      {:git/tag "v0.5.1"
+                       :git/sha "dfb30dd"}}
+         :main-opts ["-m" "cognitect.test-runner"]
+         :exec-fn cognitect.test-runner.api/test}}}
