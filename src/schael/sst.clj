@@ -302,6 +302,16 @@
                 (block/block-entries blk)))
             (range (count index)))))
 
+(defn read-sst-all-entries-reverse
+  "Read all entries from an SST in reverse key order."
+  [^bytes sst-bytes]
+  (let [info (read-sst-info sst-bytes)
+        index (read-sst-index sst-bytes info)]
+    (mapcat (fn [block-idx]
+              (let [blk (read-sst-block sst-bytes info index block-idx)]
+                (block/block-entries-reverse blk)))
+            (range (dec (count index)) -1 -1))))
+
 (defn find-block-for-key
   "Binary search index to find which block might contain the key.
    Returns block index or -1 if key is before all blocks."

@@ -75,6 +75,36 @@
         tail (.tailMap table search-key)]
     (map val (.entrySet tail))))
 
+(defn- fix-same-key-seq-order
+  "Given entries in (key DESC, seq ASC), lazily reorder to (key DESC, seq DESC).
+   Buffers consecutive entries sharing the same key and reverses each group.
+   Typically each group is size 1 (single seq per key in a memtable)."
+  [entries]
+  (lazy-seq
+   (when (seq entries)
+     (let [first-entry (first entries)
+           ^bytes first-key (:key first-entry)
+           ;; Collect all consecutive entries with the same key
+           same-key (take-while #(java.util.Arrays/equals ^bytes (:key %) first-key) entries)
+           rest-entries (drop-while #(java.util.Arrays/equals ^bytes (:key %) first-key) entries)]
+       (concat (reverse same-key) (fix-same-key-seq-order rest-entries))))))
+
+(defn mt-entries-reverse
+  "Get all entries from the memtable in (key DESC, seq DESC) order."
+  [memtable]
+  (let [^ConcurrentSkipListMap table (:table memtable)]
+    (fix-same-key-seq-order (map val (.entrySet (.descendingMap table))))))
+
+(defn mt-entries-to-reverse
+  "Get entries from the memtable with key < end-key, in (key DESC, seq DESC) order."
+  [memtable ^bytes end-key]
+  (let [^ConcurrentSkipListMap table (:table memtable)
+        ;; headMap is exclusive; [end-key, MAX_VALUE] sorts before all entries with end-key
+        ;; (because comparator is key ASC, seq DESC — MAX_VALUE is first for that key)
+        search-key [end-key Long/MAX_VALUE]
+        head (.headMap table search-key)]
+    (fix-same-key-seq-order (map val (.entrySet (.descendingMap head))))))
+
 (defn mt-size
   "Approximate byte size of the memtable."
   ^long [memtable]

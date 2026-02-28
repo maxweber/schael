@@ -1,26 +1,42 @@
 (ns schael.iterators
   "Merge iterator implementation using a PriorityQueue.
-   Merges multiple sorted iterators, ordering by (key ASC, seq DESC).
+   Merges multiple sorted iterators, ordering by (key ASC, seq DESC) for forward
+   or (key DESC, seq DESC) for reverse.
    With dedup enabled, returns only the highest-seq entry per key."
   (:import [java.util PriorityQueue Comparator]))
 
 ;; Each heap entry: {:entry RowEntry, :index int, :iter-state atom-of-remaining-seq}
+
+(defn compare-unsigned-bytes
+  "Unsigned lexicographic comparison of two byte arrays."
+  [^bytes a ^bytes b]
+  (let [len (min (alength a) (alength b))]
+    (loop [i 0]
+      (if (>= i len)
+        (Long/compare (alength a) (alength b))
+        (let [diff (- (Byte/toUnsignedInt (aget a i))
+                      (Byte/toUnsignedInt (aget b i)))]
+          (if (zero? diff)
+            (recur (inc i))
+            diff))))))
 
 (def ^:private heap-comparator
   "Compare heap entries: key ascending, seq descending (for same key)."
   (reify Comparator
     (compare [_ a b]
       (let [ea (:entry a) eb (:entry b)
-            ^bytes ka (:key ea) ^bytes kb (:key eb)
-            len (min (alength ka) (alength kb))
-            key-cmp (loop [i 0]
-                      (if (>= i len)
-                        (Long/compare (alength ka) (alength kb))
-                        (let [diff (- (Byte/toUnsignedInt (aget ka i))
-                                      (Byte/toUnsignedInt (aget kb i)))]
-                          (if (zero? diff)
-                            (recur (inc i))
-                            diff))))]
+            key-cmp (compare-unsigned-bytes ^bytes (:key ea) ^bytes (:key eb))]
+        (if (zero? key-cmp)
+          ;; Same key: higher seq first (descending)
+          (Long/compare ^long (:seq eb) ^long (:seq ea))
+          key-cmp)))))
+
+(def ^:private reverse-heap-comparator
+  "Compare heap entries: key descending, seq descending (for same key)."
+  (reify Comparator
+    (compare [_ a b]
+      (let [ea (:entry a) eb (:entry b)
+            key-cmp (compare-unsigned-bytes ^bytes (:key eb) ^bytes (:key ea))]
         (if (zero? key-cmp)
           ;; Same key: higher seq first (descending)
           (Long/compare ^long (:seq eb) ^long (:seq ea))
@@ -28,13 +44,14 @@
 
 (defn merge-iterator
   "Create a merge iterator from multiple sequences of RowEntry.
-   Each source is a seq of RowEntry maps sorted by (key ASC, seq DESC).
+   Each source is a seq of RowEntry maps sorted by key.
    Options:
-     :dedup - if true (default), returns only highest-seq entry per key,
-              except merge operands are passed through."
+     :dedup   - if true (default), returns only highest-seq entry per key
+     :reverse - if true, expects sources in (key DESC, seq DESC) order"
   ([sources] (merge-iterator sources {:dedup true}))
-  ([sources {:keys [dedup] :or {dedup true}}]
-   (let [pq (PriorityQueue. (max 1 (count sources)) heap-comparator)
+  ([sources {:keys [dedup reverse] :or {dedup true reverse false}}]
+   (let [cmp (if reverse reverse-heap-comparator heap-comparator)
+         pq (PriorityQueue. (max 1 (count sources)) cmp)
          states (vec (map-indexed
                       (fn [idx src]
                         (let [s (atom (seq src))]
@@ -84,19 +101,18 @@
   (apply concat seqs))
 
 (defn seek-iter
-  "Skip entries in a seq until key >= target-key."
+  "Skip entries in a seq until key >= target-key (for forward iteration)."
   [entries ^bytes target-key]
   (drop-while
    (fn [entry]
-     (let [^bytes k (:key entry)
-           len (min (alength k) (alength target-key))]
-       (loop [i 0]
-         (if (>= i len)
-           (neg? (Long/compare (alength k) (alength target-key)))
-           (let [diff (- (Byte/toUnsignedInt (aget k i))
-                         (Byte/toUnsignedInt (aget target-key i)))]
-             (cond
-               (neg? diff) true
-               (pos? diff) false
-               :else (recur (inc i))))))))
+     (neg? (compare-unsigned-bytes ^bytes (:key entry) target-key)))
+   entries))
+
+(defn rseek-iter
+  "Skip entries in a seq until key < target-key (for reverse iteration).
+   Used to skip entries at or beyond the exclusive end-key."
+  [entries ^bytes end-key]
+  (drop-while
+   (fn [entry]
+     (>= (compare-unsigned-bytes ^bytes (:key entry) end-key) 0))
    entries))

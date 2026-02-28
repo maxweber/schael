@@ -73,6 +73,12 @@
   (let [^bytes raw (read-sst-bytes ts sst-id)]
     (sst/read-sst-all-entries raw)))
 
+(defn read-all-entries-reverse
+  "Read all entries from an SST in reverse key order."
+  [^TableStore ts sst-id]
+  (let [^bytes raw (read-sst-bytes ts sst-id)]
+    (sst/read-sst-all-entries-reverse raw)))
+
 (defn sst-might-contain-key?
   "Check if an SST might contain a key using its bloom filter.
    Returns true if no filter exists (conservative)."

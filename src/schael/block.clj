@@ -150,3 +150,33 @@
                           (:create-ts decoded)
                           (:expire-ts decoded)))))
        offsets))))
+
+(defn block-entries-reverse
+  "Iterate over entries in a decoded block in reverse order.
+   Returns a seq of RowEntry maps with full keys restored."
+  [{:keys [^bytes data offsets]}]
+  (let [first-entry (when (seq offsets)
+                      (let [buf (ByteBuffer/wrap data)]
+                        (.order buf ByteOrder/BIG_ENDIAN)
+                        (.position buf (int (first offsets)))
+                        (codec/decode-row buf)))
+        first-key (when first-entry
+                    (codec/restore-full-key (byte-array 0)
+                                           0
+                                           (:key-suffix first-entry)))]
+    (when first-key
+      (mapv
+       (fn [off]
+         (let [buf (ByteBuffer/wrap data)]
+           (.order buf ByteOrder/BIG_ENDIAN)
+           (.position buf (int off))
+           (let [decoded (codec/decode-row buf)
+                 full-key (codec/restore-full-key first-key
+                                                  (:key-prefix-len decoded)
+                                                  (:key-suffix decoded))]
+             (t/row-entry full-key
+                          (:value decoded)
+                          (:seq decoded)
+                          (:create-ts decoded)
+                          (:expire-ts decoded)))))
+       (rseq offsets)))))

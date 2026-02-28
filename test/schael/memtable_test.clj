@@ -52,3 +52,36 @@
     (mt/mt-put! m (t/row-entry (.getBytes "key") t/tombstone 2))
     (let [e (mt/mt-get m (.getBytes "key"))]
       (is (t/tombstone? (:value e))))))
+
+;; --- Reverse Iteration Tests ---
+
+(deftest test-memtable-entries-reverse
+  (let [m (mt/create-memtable)]
+    (mt/mt-put! m (t/row-entry (.getBytes "charlie") (t/value-entry (.getBytes "3")) 3))
+    (mt/mt-put! m (t/row-entry (.getBytes "alpha") (t/value-entry (.getBytes "1")) 1))
+    (mt/mt-put! m (t/row-entry (.getBytes "bravo") (t/value-entry (.getBytes "2")) 2))
+    (let [entries (mt/mt-entries-reverse m)
+          keys (mapv #(String. ^bytes (:key %)) entries)]
+      (is (= ["charlie" "bravo" "alpha"] keys)))))
+
+(deftest test-memtable-entries-reverse-dedup-ordering
+  ;; Multiple seq values for same key: reverse should still have highest-seq first
+  (let [m (mt/create-memtable)]
+    (mt/mt-put! m (t/row-entry (.getBytes "key") (t/value-entry (.getBytes "old")) 1))
+    (mt/mt-put! m (t/row-entry (.getBytes "key") (t/value-entry (.getBytes "new")) 5))
+    (mt/mt-put! m (t/row-entry (.getBytes "key") (t/value-entry (.getBytes "mid")) 3))
+    (let [entries (mt/mt-entries-reverse m)]
+      ;; All 3 entries for "key", highest seq first
+      (is (= 3 (count entries)))
+      (is (= [5 3 1] (mapv :seq entries))))))
+
+(deftest test-memtable-entries-to-reverse
+  (let [m (mt/create-memtable)]
+    (mt/mt-put! m (t/row-entry (.getBytes "a") (t/value-entry (.getBytes "1")) 1))
+    (mt/mt-put! m (t/row-entry (.getBytes "b") (t/value-entry (.getBytes "2")) 2))
+    (mt/mt-put! m (t/row-entry (.getBytes "c") (t/value-entry (.getBytes "3")) 3))
+    (mt/mt-put! m (t/row-entry (.getBytes "d") (t/value-entry (.getBytes "4")) 4))
+    ;; Get entries with key < "c", in reverse order
+    (let [entries (mt/mt-entries-to-reverse m (.getBytes "c"))
+          keys (mapv #(String. ^bytes (:key %)) entries)]
+      (is (= ["b" "a"] keys)))))

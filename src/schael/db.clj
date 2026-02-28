@@ -204,56 +204,109 @@
 
 ;; --- Scan ---
 
+(defn- scan-forward
+  "Forward scan implementation."
+  [^Db db state m start-key end-key]
+  (let [;; 1. Current memtable
+        mt-entries (if start-key
+                     (mt/mt-entries-from (:memtable state) start-key)
+                     (mt/mt-entries (:memtable state)))
+        ;; 2. Immutable memtables
+        imm-entries (map (fn [imm]
+                           (if start-key
+                             (mt/mt-entries-from imm start-key)
+                             (mt/mt-entries imm)))
+                         (:imm-memtables state))
+        ;; 3. L0 SSTs
+        l0-entries (map (fn [sst-handle]
+                          (let [entries (ts/read-all-entries (:table-store db) (:id sst-handle))]
+                            (if start-key
+                              (iters/seek-iter entries start-key)
+                              entries)))
+                        (:l0 m))
+        ;; 4. Sorted runs
+        sr-entries (mapcat (fn [sorted-run]
+                             (map (fn [sst-handle]
+                                    (let [entries (ts/read-all-entries
+                                                   (:table-store db) (:id sst-handle))]
+                                      (if start-key
+                                        (iters/seek-iter entries start-key)
+                                        entries)))
+                                  (:ssts sorted-run)))
+                           (:compacted m))
+        ;; Merge all sources
+        all-sources (concat [mt-entries] imm-entries l0-entries sr-entries)
+        merged (iters/merge-iter-seq (iters/merge-iterator all-sources))
+        ;; Filter tombstones and apply end-key
+        result (->> merged
+                    (remove #(t/tombstone? (:value %)))
+                    (map (fn [entry]
+                           {:key (:key entry)
+                            :value (t/value-bytes (:value entry))})))]
+    (if end-key
+      (take-while #(neg? (compare-keys (:key %) end-key)) result)
+      result)))
+
+(defn- scan-reverse
+  "Reverse scan implementation. Returns keys in [start-key, end-key) in descending order."
+  [^Db db state m start-key end-key]
+  (let [;; 1. Current memtable (reverse, filtered to < end-key)
+        mt-entries (if end-key
+                     (mt/mt-entries-to-reverse (:memtable state) end-key)
+                     (mt/mt-entries-reverse (:memtable state)))
+        ;; 2. Immutable memtables
+        imm-entries (map (fn [imm]
+                           (if end-key
+                             (mt/mt-entries-to-reverse imm end-key)
+                             (mt/mt-entries-reverse imm)))
+                         (:imm-memtables state))
+        ;; 3. L0 SSTs (reverse, seek to < end-key)
+        l0-entries (map (fn [sst-handle]
+                          (let [entries (ts/read-all-entries-reverse
+                                        (:table-store db) (:id sst-handle))]
+                            (if end-key
+                              (iters/rseek-iter entries end-key)
+                              entries)))
+                        (:l0 m))
+        ;; 4. Sorted runs (reverse)
+        sr-entries (mapcat (fn [sorted-run]
+                             (map (fn [sst-handle]
+                                    (let [entries (ts/read-all-entries-reverse
+                                                   (:table-store db) (:id sst-handle))]
+                                      (if end-key
+                                        (iters/rseek-iter entries end-key)
+                                        entries)))
+                                  (:ssts sorted-run)))
+                           (:compacted m))
+        ;; Merge all sources in reverse
+        all-sources (concat [mt-entries] imm-entries l0-entries sr-entries)
+        merged (iters/merge-iter-seq
+                (iters/merge-iterator all-sources {:dedup true :reverse true}))
+        ;; Filter tombstones and apply start-key (inclusive lower bound)
+        result (->> merged
+                    (remove #(t/tombstone? (:value %)))
+                    (map (fn [entry]
+                           {:key (:key entry)
+                            :value (t/value-bytes (:value entry))})))]
+    (if start-key
+      (take-while #(>= (compare-keys (:key %) start-key) 0) result)
+      result)))
+
 (defn db-scan
   "Scan a key range. Returns a lazy seq of {:key bytes :value bytes}.
    start-key: inclusive start (nil = beginning)
    end-key: exclusive end (nil = end)
+   opts: optional map with :reverse true for descending order
    Merges across all layers with dedup."
   ([^Db db] (db-scan db nil nil))
   ([^Db db start-key] (db-scan db start-key nil))
-  ([^Db db start-key end-key]
+  ([^Db db start-key end-key] (db-scan db start-key end-key nil))
+  ([^Db db start-key end-key opts]
    (let [state @(:state db)
-         m @(:manifest-atom db)
-         ;; Collect iterators from all layers
-         ;; 1. Current memtable
-         mt-entries (if start-key
-                      (mt/mt-entries-from (:memtable state) start-key)
-                      (mt/mt-entries (:memtable state)))
-         ;; 2. Immutable memtables
-         imm-entries (map (fn [imm]
-                            (if start-key
-                              (mt/mt-entries-from imm start-key)
-                              (mt/mt-entries imm)))
-                          (:imm-memtables state))
-         ;; 3. L0 SSTs
-         l0-entries (map (fn [sst-handle]
-                           (let [entries (ts/read-all-entries (:table-store db) (:id sst-handle))]
-                             (if start-key
-                               (iters/seek-iter entries start-key)
-                               entries)))
-                         (:l0 m))
-         ;; 4. Sorted runs
-         sr-entries (mapcat (fn [sorted-run]
-                              (map (fn [sst-handle]
-                                     (let [entries (ts/read-all-entries
-                                                    (:table-store db) (:id sst-handle))]
-                                       (if start-key
-                                         (iters/seek-iter entries start-key)
-                                         entries)))
-                                   (:ssts sorted-run)))
-                            (:compacted m))
-         ;; Merge all sources
-         all-sources (concat [mt-entries] imm-entries l0-entries sr-entries)
-         merged (iters/merge-iter-seq (iters/merge-iterator all-sources))
-         ;; Filter tombstones and apply end-key
-         result (->> merged
-                     (remove #(t/tombstone? (:value %)))
-                     (map (fn [entry]
-                            {:key (:key entry)
-                             :value (t/value-bytes (:value entry))})))]
-     (if end-key
-       (take-while #(neg? (compare-keys (:key %) end-key)) result)
-       result))))
+         m @(:manifest-atom db)]
+     (if (:reverse opts)
+       (scan-reverse db state m start-key end-key)
+       (scan-forward db state m start-key end-key)))))
 
 ;; --- Background Threads ---
 

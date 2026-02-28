@@ -66,3 +66,45 @@
         sought (iters/seek-iter entries (.getBytes "cc"))
         keys (mapv entry-key sought)]
     (is (= ["cc" "dd"] keys))))
+
+;; --- Reverse Merge Iterator Tests ---
+
+(deftest test-reverse-merge-iterator-sorted-order
+  (let [;; Sources must be in (key DESC, seq DESC) order
+        s1 [(entry "e" "5" 0) (entry "c" "3" 0) (entry "a" "1" 0)]
+        s2 [(entry "d" "4" 0) (entry "b" "2" 0)]
+        merged (iters/merge-iter-seq
+                (iters/merge-iterator [s1 s2] {:dedup true :reverse true}))
+        keys (mapv entry-key merged)]
+    (is (= ["e" "d" "c" "b" "a"] keys))))
+
+(deftest test-reverse-merge-iterator-dedup
+  (let [;; Both sources have "key" but different seq numbers
+        s1 [(entry "key" "old" 1)]
+        s2 [(entry "key" "new" 5)]
+        merged (iters/merge-iter-seq
+                (iters/merge-iterator [s1 s2] {:dedup true :reverse true}))]
+    (is (= 1 (count merged)))
+    (is (= "new" (String. ^bytes (t/value-bytes (:value (first merged))))))
+    (is (= 5 (:seq (first merged))))))
+
+(deftest test-reverse-merge-iterator-dedup-multiple-keys
+  (let [;; Sources in reverse key order, seq DESC within same key
+        s1 [(entry "c" "use-c" 5) (entry "a" "a1" 6)]
+        s2 [(entry "x" "use-x" 4) (entry "c" "bad-c" 1)]
+        s3 [(entry "x" "bad-x" 3) (entry "c" "bad-c2" 3) (entry "b" "b1" 3)]
+        merged (iters/merge-iter-seq
+                (iters/merge-iterator [s1 s2 s3] {:dedup true :reverse true}))
+        keys (mapv entry-key merged)]
+    (is (= ["x" "c" "b" "a"] keys))
+    ;; Verify highest seq wins
+    (is (= "use-x" (String. ^bytes (t/value-bytes (:value (first merged))))))
+    (is (= "use-c" (String. ^bytes (t/value-bytes (:value (second merged))))))))
+
+(deftest test-rseek-iter
+  (let [;; Entries in reverse order
+        entries [(entry "dd" "4" 0) (entry "cc" "3" 0) (entry "bb" "2" 0) (entry "aa" "1" 0)]
+        ;; rseek skips entries with key >= end-key
+        sought (iters/rseek-iter entries (.getBytes "cc"))
+        keys (mapv entry-key sought)]
+    (is (= ["bb" "aa"] keys))))
