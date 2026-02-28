@@ -68,16 +68,20 @@
     (sst/read-sst-block raw (:info sst-handle) index block-idx)))
 
 (defn read-all-entries
-  "Read all entries from an SST."
+  "Read all entries from an SST. Returns empty seq if SST was deleted by compaction."
   [^TableStore ts sst-id]
   (let [^bytes raw (read-sst-bytes ts sst-id)]
-    (sst/read-sst-all-entries raw)))
+    (if raw
+      (sst/read-sst-all-entries raw)
+      '())))
 
 (defn read-all-entries-reverse
-  "Read all entries from an SST in reverse key order."
+  "Read all entries from an SST in reverse key order. Returns empty seq if SST was deleted by compaction."
   [^TableStore ts sst-id]
   (let [^bytes raw (read-sst-bytes ts sst-id)]
-    (sst/read-sst-all-entries-reverse raw)))
+    (if raw
+      (sst/read-sst-all-entries-reverse raw)
+      '())))
 
 (defn sst-might-contain-key?
   "Check if an SST might contain a key using its bloom filter.

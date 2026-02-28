@@ -8,28 +8,20 @@
   "Unsigned lexicographic byte array comparator."
   (reify Comparator
     (compare [_ a b]
-      (let [^bytes a a
-            ^bytes b b
-            len (min (alength a) (alength b))]
-        (loop [i 0]
-          (if (>= i len)
-            (Long/compare (alength a) (alength b))
-            (let [diff (- (Byte/toUnsignedInt (aget a i))
-                          (Byte/toUnsignedInt (aget b i)))]
-              (if (zero? diff)
-                (recur (inc i))
-                diff))))))))
+      (java.util.Arrays/compareUnsigned ^bytes a ^bytes b))))
 
 ;; SequencedKey: [key seq] sorted by (key ASC, seq DESC)
 (def ^:private sequenced-key-comparator
   (reify Comparator
     (compare [_ a b]
-      (let [[^bytes ka ^long sa] a
-            [^bytes kb ^long sb] b
-            key-cmp (.compare key-comparator ka kb)]
+      (let [^clojure.lang.Indexed ai a
+            ^clojure.lang.Indexed bi b
+            key-cmp (java.util.Arrays/compareUnsigned
+                      ^bytes (.nth ai 0)
+                      ^bytes (.nth bi 0))]
         (if (zero? key-cmp)
           ;; Descending seq within same key (higher seq first)
-          (Long/compare sb sa)
+          (Long/compare (long (.nth bi 1)) (long (.nth ai 1)))
           key-cmp)))))
 
 (defn create-memtable
