@@ -1,7 +1,7 @@
-(ns slatedb.iterators-test
+(ns schael.iterators-test
   (:require [clojure.test :refer :all]
-            [slatedb.types :as t]
-            [slatedb.iterators :as iters]))
+            [schael.types :as t]
+            [schael.iterators :as iters]))
 
 (defn- entry [key value seq]
   (t/row-entry (.getBytes ^String key) (t/value-entry (.getBytes ^String value)) seq))

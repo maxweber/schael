@@ -1,4 +1,4 @@
-(ns slatedb.block
+(ns schael.block
   "Block V1 encode/decode with prefix compression.
 
    Block layout:
@@ -9,8 +9,8 @@
 
    Each entry is encoded using the row codec V0 format with prefix
    compression relative to the block's first key."
-  (:require [slatedb.row-codec :as codec]
-            [slatedb.types :as t])
+  (:require [schael.row-codec :as codec]
+            [schael.types :as t])
   (:import [java.nio ByteBuffer ByteOrder]))
 
 ;; --- Block Builder (mutable, atom-based) ---

@@ -1,4 +1,4 @@
-(ns slatedb.bloom
+(ns schael.bloom
   "Bloom filter using SipHash-1-3 with enhanced double hashing probes.
    Compatible with SlateDB's Rust implementation."
   (:import [java.nio ByteBuffer ByteOrder]))

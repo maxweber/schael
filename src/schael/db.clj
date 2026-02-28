@@ -1,4 +1,4 @@
-(ns slatedb.db
+(ns schael.db
   "Core SlateDB API: open, close, get, put, delete, scan, write-batch.
 
    Architecture:
@@ -7,19 +7,19 @@
    - Background flusher moves immutable memtables to L0 SSTs
    - Background compactor merges L0 and sorted runs
    - Reads check memtable → immutable memtables → L0 → sorted runs"
-  (:require [slatedb.types :as t]
-            [slatedb.config :as cfg]
-            [slatedb.store :as store]
-            [slatedb.memtable :as mt]
-            [slatedb.sst :as sst]
-            [slatedb.block :as block]
-            [slatedb.bloom :as bloom]
-            [slatedb.table-store :as ts]
-            [slatedb.manifest :as manifest]
-            [slatedb.recovery :as recovery]
-            [slatedb.flush :as flush]
-            [slatedb.compaction :as compaction]
-            [slatedb.iterators :as iters])
+  (:require [schael.types :as t]
+            [schael.config :as cfg]
+            [schael.store :as store]
+            [schael.memtable :as mt]
+            [schael.sst :as sst]
+            [schael.block :as block]
+            [schael.bloom :as bloom]
+            [schael.table-store :as ts]
+            [schael.manifest :as manifest]
+            [schael.recovery :as recovery]
+            [schael.flush :as flush]
+            [schael.compaction :as compaction]
+            [schael.iterators :as iters])
   (:import [java.util.concurrent.atomic AtomicLong AtomicBoolean]
            [java.util.concurrent LinkedBlockingQueue TimeUnit]
            [java.util.concurrent.locks ReentrantLock]))

@@ -1,8 +1,8 @@
-(ns slatedb.sst-test
+(ns schael.sst-test
   (:require [clojure.test :refer :all]
-            [slatedb.types :as t]
-            [slatedb.sst :as sst]
-            [slatedb.bloom :as bloom]))
+            [schael.types :as t]
+            [schael.sst :as sst]
+            [schael.bloom :as bloom]))
 
 (defn- make-entries [n]
   (mapv (fn [i]

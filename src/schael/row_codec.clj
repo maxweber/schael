@@ -1,4 +1,4 @@
-(ns slatedb.row-codec
+(ns schael.row-codec
   "V0 binary row encoding/decoding matching SlateDB's on-disk format.
 
    V0 encoding (non-tombstone):
@@ -8,7 +8,7 @@
    V0 encoding (tombstone):
    | key_prefix_len (u16) | key_suffix_len (u16) | key_suffix | seq (u64) | flags (u8) |
    | [create_ts (i64)] |"
-  (:require [slatedb.types :as t])
+  (:require [schael.types :as t])
   (:import [java.nio ByteBuffer ByteOrder]))
 
 ;; Row flags

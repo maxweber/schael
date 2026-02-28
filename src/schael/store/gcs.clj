@@ -1,6 +1,6 @@
-(ns slatedb.store.gcs
+(ns schael.store.gcs
   "Google Cloud Storage implementation of the ObjectStore protocol."
-  (:require [slatedb.store :as store])
+  (:require [schael.store :as store])
   (:import [com.google.cloud.storage Storage StorageOptions BlobId BlobInfo
             Storage$BlobListOption Storage$BlobTargetOption]
            [com.google.cloud.storage Blob]
@@ -65,7 +65,7 @@
 (defn gcs-store
   "Create a GCS ObjectStore.
    bucket: GCS bucket name
-   prefix: optional path prefix within the bucket (e.g. \"slatedb/\")"
+   prefix: optional path prefix within the bucket (e.g. \"schael/\")"
   ([bucket]
    (gcs-store bucket ""))
   ([bucket prefix]

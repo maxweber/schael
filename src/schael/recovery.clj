@@ -1,13 +1,13 @@
-(ns slatedb.recovery
+(ns schael.recovery
   "WAL replay and crash recovery.
    On startup, we:
    1. Read the latest manifest
    2. Replay any WAL SSTs that were written since the last flush
    3. Rebuild the memtable from WAL entries"
-  (:require [slatedb.manifest :as manifest]
-            [slatedb.memtable :as mt]
-            [slatedb.table-store :as ts]
-            [slatedb.store :as store]))
+  (:require [schael.manifest :as manifest]
+            [schael.memtable :as mt]
+            [schael.table-store :as ts]
+            [schael.store :as store]))
 
 (defn find-wal-ids
   "Find all WAL SST IDs in the object store."

@@ -1,10 +1,10 @@
-(ns slatedb.table-store
+(ns schael.table-store
   "SST read/write operations through ObjectStore.
    Manages the mapping between SST IDs and object store paths."
-  (:require [slatedb.store :as store]
-            [slatedb.sst :as sst]
-            [slatedb.bloom :as bloom]
-            [slatedb.block :as block]))
+  (:require [schael.store :as store]
+            [schael.sst :as sst]
+            [schael.bloom :as bloom]
+            [schael.block :as block]))
 
 ;; SST ID types:
 ;; {:type :wal :id long}   - WAL SST

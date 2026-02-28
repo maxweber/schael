@@ -1,4 +1,4 @@
-(ns slatedb.types
+(ns schael.types
   "Core data types for SlateDB.")
 
 ;; RowEntry represents a key-value pair that may be a tombstone or merge operand.

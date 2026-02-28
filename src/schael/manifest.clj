@@ -1,4 +1,4 @@
-(ns slatedb.manifest
+(ns schael.manifest
   "Manifest management for SlateDB.
    The manifest tracks the state of the database:
    - L0 SSTs (WAL SSTs that have been flushed)
@@ -7,7 +7,7 @@
    - Monotonic manifest IDs for crash recovery
 
    Serialized using Nippy with CRC32 checksums."
-  (:require [slatedb.store :as store]
+  (:require [schael.store :as store]
             [taoensso.nippy :as nippy])
   (:import [java.nio ByteBuffer ByteOrder]))
 

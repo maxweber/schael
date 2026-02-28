@@ -1,8 +1,8 @@
-(ns slatedb.db-test
+(ns schael.db-test
   (:require [clojure.test :refer :all]
-            [slatedb.db :as db]
-            [slatedb.store :as store]
-            [slatedb.types :as t]))
+            [schael.db :as db]
+            [schael.store :as store]
+            [schael.types :as t]))
 
 (def ^:private test-config
   {:wal-flush-bytes 512

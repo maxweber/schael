@@ -1,12 +1,12 @@
-(ns slatedb.wal
+(ns schael.wal
   "Write-Ahead Log (WAL) implementation.
    WAL entries are stored as SSTs (one SST per WAL flush).
    The WAL SST stores entries in insertion order (not sorted by key).
    On recovery, we replay WAL SSTs to rebuild the memtable."
-  (:require [slatedb.sst :as sst]
-            [slatedb.block :as block]
-            [slatedb.types :as t]
-            [slatedb.table-store :as ts]))
+  (:require [schael.sst :as sst]
+            [schael.block :as block]
+            [schael.types :as t]
+            [schael.table-store :as ts]))
 
 (defn build-wal-sst
   "Build a WAL SST from a sequence of RowEntries.

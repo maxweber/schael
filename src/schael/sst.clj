@@ -1,4 +1,4 @@
-(ns slatedb.sst
+(ns schael.sst
   "SST (Sorted String Table) builder and reader.
 
    SST file layout:
@@ -15,9 +15,9 @@
    +------------------+
    |     Version      |  u16
    +------------------+"
-  (:require [slatedb.block :as block]
-            [slatedb.bloom :as bloom]
-            [slatedb.types :as t]
+  (:require [schael.block :as block]
+            [schael.bloom :as bloom]
+            [schael.types :as t]
             [taoensso.nippy :as nippy])
   (:import [java.nio ByteBuffer ByteOrder]
            [java.util.zip CRC32]))

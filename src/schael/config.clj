@@ -1,4 +1,4 @@
-(ns slatedb.config
+(ns schael.config
   "Configuration for SlateDB.")
 
 (def default-config

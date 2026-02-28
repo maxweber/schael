@@ -1,6 +1,6 @@
-(ns slatedb.types-test
+(ns schael.types-test
   (:require [clojure.test :refer :all]
-            [slatedb.types :as t]))
+            [schael.types :as t]))
 
 (deftest test-value-entry
   (let [v (t/value-entry (.getBytes "hello"))]

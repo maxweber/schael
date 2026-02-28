@@ -1,4 +1,4 @@
-(ns slatedb.store
+(ns schael.store
   "ObjectStore protocol and local filesystem implementation."
   (:require [clojure.java.io :as io])
   (:import [java.nio.file Files Path Paths StandardOpenOption LinkOption CopyOption]

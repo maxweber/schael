@@ -1,9 +1,9 @@
-(ns slatedb.flush
+(ns schael.flush
   "Memtable flush: converts an immutable memtable to an L0 SST."
-  (:require [slatedb.memtable :as mt]
-            [slatedb.sst :as sst]
-            [slatedb.table-store :as ts]
-            [slatedb.manifest :as manifest]))
+  (:require [schael.memtable :as mt]
+            [schael.sst :as sst]
+            [schael.table-store :as ts]
+            [schael.manifest :as manifest]))
 
 (defn flush-imm-memtable!
   "Flush an immutable memtable to an L0 SST.

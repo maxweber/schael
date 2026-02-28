@@ -1,6 +1,6 @@
-(ns slatedb.memtable
+(ns schael.memtable
   "In-memory sorted key-value store backed by ConcurrentSkipListMap."
-  (:require [slatedb.types :as t])
+  (:require [schael.types :as t])
   (:import [java.util.concurrent ConcurrentSkipListMap]
            [java.util Comparator]))
 

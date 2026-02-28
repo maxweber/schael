@@ -1,7 +1,7 @@
-(ns slatedb.memtable-test
+(ns schael.memtable-test
   (:require [clojure.test :refer :all]
-            [slatedb.types :as t]
-            [slatedb.memtable :as mt]))
+            [schael.types :as t]
+            [schael.memtable :as mt]))
 
 (deftest test-memtable-put-get
   (let [m (mt/create-memtable)]

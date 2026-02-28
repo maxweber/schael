@@ -1,9 +1,9 @@
-(ns slatedb.codec-test
+(ns schael.codec-test
   (:require [clojure.test :refer :all]
-            [slatedb.types :as t]
-            [slatedb.row-codec :as rc]
-            [slatedb.block :as block]
-            [slatedb.bloom :as bloom])
+            [schael.types :as t]
+            [schael.row-codec :as rc]
+            [schael.block :as block]
+            [schael.bloom :as bloom])
   (:import [java.nio ByteBuffer ByteOrder]))
 
 ;; --- Row Codec Tests ---

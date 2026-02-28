@@ -1,6 +1,6 @@
-(ns slatedb.store-test
+(ns schael.store-test
   (:require [clojure.test :refer :all]
-            [slatedb.store :as store]))
+            [schael.store :as store]))
 
 (deftest test-mem-store
   (let [s (store/mem-store)]
@@ -28,7 +28,7 @@
       (is (not (store/exists? s "test/file.txt"))))))
 
 (deftest test-local-fs-store
-  (let [dir (str "/tmp/slatedb-store-test-" (System/currentTimeMillis))
+  (let [dir (str "/tmp/schael-store-test-" (System/currentTimeMillis))
         s (store/local-fs-store dir)]
     (try
       (testing "put and get"

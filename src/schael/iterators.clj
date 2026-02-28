@@ -1,4 +1,4 @@
-(ns slatedb.iterators
+(ns schael.iterators
   "Merge iterator implementation using a PriorityQueue.
    Merges multiple sorted iterators, ordering by (key ASC, seq DESC).
    With dedup enabled, returns only the highest-seq entry per key."

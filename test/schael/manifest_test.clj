@@ -1,7 +1,7 @@
-(ns slatedb.manifest-test
+(ns schael.manifest-test
   (:require [clojure.test :refer :all]
-            [slatedb.manifest :as manifest]
-            [slatedb.store :as store]))
+            [schael.manifest :as manifest]
+            [schael.store :as store]))
 
 (deftest test-manifest-encode-decode-roundtrip
   (let [m {:l0 [{:id {:type :wal :id 1} :info {:first-key (.getBytes "a")}}]

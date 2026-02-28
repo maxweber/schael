@@ -1,4 +1,4 @@
-(ns slatedb.compaction
+(ns schael.compaction
   "Size-tiered compaction scheduler and executor.
 
    Size-tiered compaction works by:
@@ -7,12 +7,12 @@
    3. When enough similar-sized sorted runs exist, merge them into a larger run
 
    The scheduler picks compaction candidates. The executor performs the merge."
-  (:require [slatedb.sst :as sst]
-            [slatedb.block :as block]
-            [slatedb.table-store :as ts]
-            [slatedb.manifest :as manifest]
-            [slatedb.iterators :as iters]
-            [slatedb.types :as t]))
+  (:require [schael.sst :as sst]
+            [schael.block :as block]
+            [schael.table-store :as ts]
+            [schael.manifest :as manifest]
+            [schael.iterators :as iters]
+            [schael.types :as t]))
 
 ;; --- Compaction Scheduler ---
 
