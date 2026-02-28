@@ -2,7 +2,8 @@
   "Google Cloud Storage implementation of the ObjectStore protocol."
   (:require [schael.store :as store])
   (:import [com.google.cloud.storage Storage StorageOptions BlobId BlobInfo
-            Storage$BlobListOption Storage$BlobTargetOption]
+            Storage$BlobListOption Storage$BlobTargetOption
+            Storage$BlobGetOption Blob$BlobSourceOption]
            [com.google.cloud.storage Blob]
            [java.nio.channels Channels]
            [java.io ByteArrayOutputStream]))
@@ -23,14 +24,14 @@
   (get-object [_ path]
     (let [full-path (str prefix path)
           blob-id (BlobId/of bucket full-path)]
-      (when-let [blob (.get storage blob-id)]
-        (.getContent blob))))
+      (when-let [^Blob blob (.get storage blob-id (into-array Storage$BlobGetOption []))]
+        (.getContent blob (into-array Blob$BlobSourceOption [])))))
 
   (get-range [_ path start end]
     (let [full-path (str prefix path)
           blob-id (BlobId/of bucket full-path)]
-      (when-let [blob (.get storage blob-id)]
-        (let [reader (.reader blob)
+      (when-let [^Blob blob (.get storage blob-id (into-array Storage$BlobGetOption []))]
+        (let [reader (.reader blob (into-array Blob$BlobSourceOption []))
               len (- end start)
               buf (java.nio.ByteBuffer/allocate len)]
           (.seek reader start)
@@ -60,7 +61,7 @@
   (exists? [_ path]
     (let [full-path (str prefix path)
           blob-id (BlobId/of bucket full-path)]
-      (some? (.get storage blob-id)))))
+      (some? (.get storage blob-id (into-array Storage$BlobGetOption []))))))
 
 (defn gcs-store
   "Create a GCS ObjectStore.
