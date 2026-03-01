@@ -10,6 +10,7 @@
   (:require [schael.types :as t]
             [schael.config :as cfg]
             [schael.store :as store]
+            [schael.store.cache :as cache]
             [schael.memtable :as mt]
             [schael.sst :as sst]
             [schael.block :as block]
@@ -366,6 +367,12 @@
    (open-db object-store root-path {}))
   ([object-store root-path user-config]
    (let [config (merge cfg/default-config user-config)
+         object-store (if-let [cache-dir (:cache-dir config)]
+                        (cache/cached-object-store
+                         object-store
+                         {:cache-dir       cache-dir
+                          :max-cache-bytes (:max-cache-bytes config)})
+                        object-store)
          tstore (ts/table-store object-store root-path config)
          ;; Recovery
          {:keys [manifest manifest-id memtable max-seq next-wal-id]}

@@ -14,4 +14,7 @@
    ;; size-tiered compaction options
    :min-compaction-sources  4
    :max-compaction-sources  8
-   :include-size-threshold  4.0})
+   :include-size-threshold  4.0
+   ;; local object store cache (nil = disabled)
+   :cache-dir               nil
+   :max-cache-bytes          (* 16 1024 1024 1024)})
